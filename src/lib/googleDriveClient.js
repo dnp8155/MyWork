@@ -100,22 +100,76 @@ export async function getGoogleDriveAccessToken() {
   return await connectGoogleDrive();
 }
 
+const ROOT_FOLDER_NAME = "MyWork";
+const BACKUP_FOLDER_NAME = "Backups";
+
+async function getOrCreateFolder(accessToken, folderName, parentId = null) {
+  const safeName = folderName.replace(/'/g, "\\'");
+  const parentClause = parentId ? `'${parentId}' in parents and ` : "";
+  const q = encodeURIComponent(
+    `${parentClause}name='${safeName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`
+  );
+  const listRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (listRes.status === 401) {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(TOKEN_EXPIRY_KEY);
+    throw new Error("Google Drive session expired. Please reconnect Google Drive.");
+  }
+  const listData = await listRes.json();
+  if (listData.files?.length > 0) {
+    return listData.files[0].id;
+  }
+
+  const body = {
+    name: folderName,
+    mimeType: "application/vnd.google-apps.folder",
+  };
+  if (parentId) {
+    body.parents = [parentId];
+  }
+
+  const res = await fetch("https://www.googleapis.com/drive/v3/files", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  const created = await res.json();
+  return created.id;
+}
+
+async function getOrCreateMyWorkRootFolder(accessToken) {
+  return getOrCreateFolder(accessToken, ROOT_FOLDER_NAME, null);
+}
+
 /**
  * Uploads a file directly to Google Drive using the Resumable Upload API.
- * Supports large files (>50 MB) and reports real-time upload progress.
+ * Saves inside MyWork/<projectName> (or MyWork if no projectName).
  *
  * @param {File} file
  * @param {Object} [options]
  * @param {(percent: number) => void} [options.onProgress]
+ * @param {string} [options.projectName]
  * @returns {Promise<{ file_url: string, download_url?: string, drive_file_id: string }>}
  */
-export async function uploadFileToGoogleDrive(file, { onProgress } = {}) {
+export async function uploadFileToGoogleDrive(file, { onProgress, projectName } = {}) {
   const accessToken = await getGoogleDriveAccessToken();
   onProgress?.(2);
+
+  const rootFolderId = await getOrCreateMyWorkRootFolder(accessToken);
+  const targetFolderId = projectName?.trim()
+    ? await getOrCreateFolder(accessToken, projectName.trim(), rootFolderId)
+    : rootFolderId;
 
   const metadata = {
     name: file.name,
     mimeType: file.type || "application/octet-stream",
+    parents: [targetFolderId],
   };
 
   const initRes = await fetch(
@@ -203,39 +257,9 @@ export async function uploadFileToGoogleDrive(file, { onProgress } = {}) {
   };
 }
 
-const BACKUP_FOLDER_NAME = "MyWork-Backups";
-
 async function getOrCreateBackupFolder(accessToken) {
-  const q = encodeURIComponent(
-    `name='${BACKUP_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`
-  );
-  const listRes = await fetch(
-    `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`,
-    { headers: { Authorization: `Bearer ${accessToken}` } }
-  );
-  if (listRes.status === 401) {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    localStorage.removeItem(TOKEN_EXPIRY_KEY);
-    throw new Error("Google Drive session expired. Please reconnect Google Drive.");
-  }
-  const listData = await listRes.json();
-  if (listData.files?.length > 0) {
-    return listData.files[0].id;
-  }
-
-  const createRes = await fetch("https://www.googleapis.com/drive/v3/files", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      name: BACKUP_FOLDER_NAME,
-      mimeType: "application/vnd.google-apps.folder",
-    }),
-  });
-  const created = await createRes.json();
-  return created.id;
+  const rootFolderId = await getOrCreateMyWorkRootFolder(accessToken);
+  return getOrCreateFolder(accessToken, BACKUP_FOLDER_NAME, rootFolderId);
 }
 
 export async function backupToGoogleDrive(snapshotData) {

@@ -43,6 +43,7 @@ export default function DocumentsSection({ project, documents, onChanged }) {
     setUploadingFile({ name: file.name, size: file.size });
     try {
       const { file_url } = await uploadFileToGoogleDrive(file, {
+        projectName: project.name,
         onProgress: (pct) => setUploadProgress(pct),
       });
       let uploadedBy = "";
