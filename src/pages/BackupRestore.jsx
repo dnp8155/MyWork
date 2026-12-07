@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { connectGoogleDrive, isGoogleDriveConnected } from "@/lib/googleDriveClient";
+import {
+  connectGoogleDrive,
+  getGoogleClientId,
+  isGoogleDriveConnected,
+  setGoogleClientId,
+} from "@/lib/googleDriveClient";
 import GoogleDriveBackupPanel from "@/components/ui/GoogleDriveBackupPanel";
 import { useToast } from "@/components/ui/use-toast";
 import { HardDrive, CloudUpload, CheckCircle2, ShieldCheck } from "lucide-react";
@@ -7,6 +12,7 @@ import { HardDrive, CloudUpload, CheckCircle2, ShieldCheck } from "lucide-react"
 export default function BackupRestore() {
   const { toast } = useToast();
   const [driveConnected, setDriveConnected] = useState(false);
+  const [clientIdInput, setClientIdInput] = useState(() => getGoogleClientId());
 
   useEffect(() => {
     isGoogleDriveConnected().then(setDriveConnected);
@@ -14,7 +20,12 @@ export default function BackupRestore() {
 
   const handleConnectDrive = async () => {
     try {
+      if (clientIdInput.trim()) {
+        setGoogleClientId(clientIdInput.trim());
+      }
       await connectGoogleDrive();
+      setDriveConnected(true);
+      toast({ title: "Google Drive Connected!" });
     } catch (err) {
       toast({
         title: "Google Drive connection failed",
@@ -57,14 +68,25 @@ export default function BackupRestore() {
             Google Drive Connected
           </span>
         ) : (
-          <button
-            type="button"
-            onClick={handleConnectDrive}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition"
-          >
-            <HardDrive className="w-4 h-4" />
-            Connect Google Drive
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {!import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+              <input
+                type="text"
+                value={clientIdInput}
+                onChange={(e) => setClientIdInput(e.target.value)}
+                placeholder="Paste Google OAuth Client ID..."
+                className="px-3 py-2 rounded-xl border border-slate-300 text-xs w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            )}
+            <button
+              type="button"
+              onClick={handleConnectDrive}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition"
+            >
+              <HardDrive className="w-4 h-4" />
+              Connect Google Drive
+            </button>
+          </div>
         )}
       </div>
 

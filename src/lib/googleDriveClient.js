@@ -1,57 +1,100 @@
-import { getSupabase } from "@/lib/supabaseClient";
-
+const GIS_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-const TOKEN_STORAGE_KEY = "google_drive_provider_token";
+const TOKEN_STORAGE_KEY = "google_drive_access_token";
+const TOKEN_EXPIRY_KEY = "google_drive_token_expiry";
+const CLIENT_ID_STORAGE_KEY = "google_drive_client_id";
 
-/**
- * Starts Google OAuth via Supabase with Google Drive file scope
- * so the user is logged in and connected to Google Drive in one step.
- */
-export async function connectGoogleDrive() {
-  const supabase = await getSupabase();
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      scopes: DRIVE_SCOPE,
-      redirectTo: window.location.href,
-      queryParams: {
-        access_type: "offline",
-        prompt: "consent",
-      },
-    },
+let gisLoadPromise = null;
+
+function loadGisScript() {
+  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  if (gisLoadPromise) return gisLoadPromise;
+
+  gisLoadPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = GIS_SCRIPT_URL;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      gisLoadPromise = null;
+      reject(new Error("Failed to load Google Identity Services script."));
+    };
+    document.head.appendChild(script);
   });
-  if (error) throw error;
+
+  return gisLoadPromise;
 }
 
-/**
- * Returns the current Google OAuth access token from Supabase session
- * (or triggers Google OAuth login if not connected yet).
- */
-export async function getGoogleDriveAccessToken() {
-  const supabase = await getSupabase();
-  const { data: { session } } = await supabase.auth.getSession();
+export function getGoogleClientId() {
+  return (
+    import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+    localStorage.getItem(CLIENT_ID_STORAGE_KEY) ||
+    ""
+  ).trim();
+}
 
-  const token = session?.provider_token || localStorage.getItem(TOKEN_STORAGE_KEY);
-  if (token) {
-    return token;
+export function setGoogleClientId(clientId) {
+  if (clientId?.trim()) {
+    localStorage.setItem(CLIENT_ID_STORAGE_KEY, clientId.trim());
   }
-
-  // Not connected with Google Drive scope yet — redirect to Google login
-  await connectGoogleDrive();
-  throw new Error("Redirecting to Google login to connect Google Drive...");
 }
 
 /**
- * Checks whether a Google Drive token is currently available.
+ * Checks whether a valid Google Drive token is currently available.
  */
 export async function isGoogleDriveConnected() {
-  try {
-    const supabase = await getSupabase();
-    const { data: { session } } = await supabase.auth.getSession();
-    return Boolean(session?.provider_token || localStorage.getItem(TOKEN_STORAGE_KEY));
-  } catch {
-    return false;
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  const expiry = Number(localStorage.getItem(TOKEN_EXPIRY_KEY) || 0);
+  return Boolean(token && Date.now() < expiry - 60_000);
+}
+
+/**
+ * Directly opens Google's OAuth popup (no Supabase) and requests Drive file access.
+ */
+export async function connectGoogleDrive() {
+  const clientId = getGoogleClientId();
+  if (!clientId) {
+    throw new Error(
+      "Google OAuth Client ID is missing. Please enter your Google Client ID or set VITE_GOOGLE_CLIENT_ID."
+    );
   }
+
+  await loadGisScript();
+
+  return new Promise((resolve, reject) => {
+    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: DRIVE_SCOPE,
+      callback: (response) => {
+        if (response.error) {
+          reject(new Error(response.error_description || response.error));
+          return;
+        }
+        const expiresInSec = Number(response.expires_in) || 3600;
+        localStorage.setItem(TOKEN_STORAGE_KEY, response.access_token);
+        localStorage.setItem(TOKEN_EXPIRY_KEY, String(Date.now() + expiresInSec * 1000));
+        resolve(response.access_token);
+      },
+      error_callback: (err) => {
+        reject(new Error(err?.message || "Google sign-in was cancelled or failed."));
+      },
+    });
+
+    tokenClient.requestAccessToken({ prompt: "consent" });
+  });
+}
+
+/**
+ * Returns a valid Google Drive access token, or prompts Google login if needed.
+ */
+export async function getGoogleDriveAccessToken() {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  const expiry = Number(localStorage.getItem(TOKEN_EXPIRY_KEY) || 0);
+  if (token && Date.now() < expiry - 60_000) {
+    return token;
+  }
+  return await connectGoogleDrive();
 }
 
 /**
@@ -67,7 +110,6 @@ export async function uploadFileToGoogleDrive(file, { onProgress } = {}) {
   const accessToken = await getGoogleDriveAccessToken();
   onProgress?.(2);
 
-  // 1. Initiate resumable upload session
   const metadata = {
     name: file.name,
     mimeType: file.type || "application/octet-stream",
@@ -89,8 +131,8 @@ export async function uploadFileToGoogleDrive(file, { onProgress } = {}) {
 
   if (initRes.status === 401) {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
-    await connectGoogleDrive();
-    throw new Error("Google Drive session expired. Redirecting to Google login...");
+    localStorage.removeItem(TOKEN_EXPIRY_KEY);
+    throw new Error("Google Drive session expired. Please reconnect Google Drive.");
   }
 
   if (!initRes.ok) {
@@ -103,7 +145,6 @@ export async function uploadFileToGoogleDrive(file, { onProgress } = {}) {
     throw new Error("Google Drive did not return a resumable upload URL.");
   }
 
-  // 2. Upload file bytes via XMLHttpRequest for real-time progress events
   const uploadedFile = await new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", uploadUrl, true);
@@ -134,7 +175,6 @@ export async function uploadFileToGoogleDrive(file, { onProgress } = {}) {
     xhr.send(file);
   });
 
-  // 3. Make file accessible to anyone with the link (best-effort)
   try {
     await fetch(`https://www.googleapis.com/drive/v3/files/${uploadedFile.id}/permissions`, {
       method: "POST",
@@ -145,7 +185,7 @@ export async function uploadFileToGoogleDrive(file, { onProgress } = {}) {
       body: JSON.stringify({ role: "reader", type: "anyone" }),
     });
   } catch {
-    // Non-fatal: file is still uploaded to the user's Drive
+    // Non-fatal
   }
 
   onProgress?.(100);
@@ -172,6 +212,7 @@ async function getOrCreateBackupFolder(accessToken) {
   );
   if (listRes.status === 401) {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(TOKEN_EXPIRY_KEY);
     throw new Error("Google Drive session expired. Please reconnect Google Drive.");
   }
   const listData = await listRes.json();
@@ -194,9 +235,6 @@ async function getOrCreateBackupFolder(accessToken) {
   return created.id;
 }
 
-/**
- * Uploads a JSON backup snapshot to the user's Google Drive (MyWork-Backups folder).
- */
 export async function backupToGoogleDrive(snapshotData) {
   const accessToken = await getGoogleDriveAccessToken();
   const folderId = await getOrCreateBackupFolder(accessToken);
@@ -230,9 +268,6 @@ export async function backupToGoogleDrive(snapshotData) {
   return await res.json();
 }
 
-/**
- * Lists backup JSON files stored in the user's Google Drive MyWork-Backups folder.
- */
 export async function listGoogleDriveBackups() {
   const accessToken = await getGoogleDriveAccessToken();
   const folderId = await getOrCreateBackupFolder(accessToken);
@@ -250,9 +285,6 @@ export async function listGoogleDriveBackups() {
   return data.files || [];
 }
 
-/**
- * Downloads and parses a backup JSON file from Google Drive.
- */
 export async function restoreFromGoogleDrive(fileId) {
   const accessToken = await getGoogleDriveAccessToken();
   const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
