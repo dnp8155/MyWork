@@ -26,11 +26,14 @@ function loadGisScript() {
   return gisLoadPromise;
 }
 
+const DEFAULT_GOOGLE_CLIENT_ID =
+  "134306263818-ab06h2550iqc2aamuqqng6kquq0m4ich.apps.googleusercontent.com";
+
 export function getGoogleClientId() {
   return (
     import.meta.env.VITE_GOOGLE_CLIENT_ID ||
     localStorage.getItem(CLIENT_ID_STORAGE_KEY) ||
-    ""
+    DEFAULT_GOOGLE_CLIENT_ID
   ).trim();
 }
 
