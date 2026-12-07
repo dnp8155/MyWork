@@ -1,8 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { uploadFileToSupabase } from "@/lib/supabaseClient";
+import { uploadFileToGoogleDrive, connectGoogleDrive, isGoogleDriveConnected } from "@/lib/googleDriveClient";
+import Upload3DFiller from "@/components/ui/Upload3DFiller";
+import GoogleDriveBackupPanel from "@/components/ui/GoogleDriveBackupPanel";
 import { useToast } from "@/components/ui/use-toast";
-import { Upload, FileText, FileArchive, FileSpreadsheet, Download, Trash2, Link2, Copy, Check, Pencil } from "lucide-react";
+import { Upload, FileText, FileArchive, FileSpreadsheet, Download, Trash2, Link2, Copy, Check, Pencil, HardDrive } from "lucide-react";
 
 const TYPE_META = {
   document: { label: "Document", icon: FileText, color: "bg-slate-100 text-slate-600" },
@@ -14,6 +16,21 @@ export default function DocumentsSection({ project, documents, onChanged }) {
   const { toast } = useToast();
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadingFile, setUploadingFile] = useState(null);
+  const [driveConnected, setDriveConnected] = useState(false);
+
+  useEffect(() => {
+    isGoogleDriveConnected().then(setDriveConnected);
+  }, []);
+
+  const handleConnectDrive = async () => {
+    try {
+      await connectGoogleDrive();
+    } catch (err) {
+      toast({ title: "Google Drive connection failed", description: err.message, variant: "destructive" });
+    }
+  };
   const [uploadType, setUploadType] = useState("document");
   const [editingLink, setEditingLink] = useState(null);
   const [linkValue, setLinkValue] = useState("");
@@ -22,8 +39,12 @@ export default function DocumentsSection({ project, documents, onChanged }) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadProgress(0);
+    setUploadingFile({ name: file.name, size: file.size });
     try {
-      const { file_url } = await uploadFileToSupabase(file, "uploads");
+      const { file_url } = await uploadFileToGoogleDrive(file, {
+        onProgress: (pct) => setUploadProgress(pct),
+      });
       let uploadedBy = "";
       try {
         const me = await base44.auth.me();
@@ -48,6 +69,8 @@ export default function DocumentsSection({ project, documents, onChanged }) {
       alert(err.message);
     } finally {
       setUploading(false);
+      setUploadProgress(0);
+      setUploadingFile(null);
       if (inputRef.current) inputRef.current.value = "";
     }
   };
@@ -82,9 +105,33 @@ export default function DocumentsSection({ project, documents, onChanged }) {
 
   return (
     <div className="space-y-4">
+      <Upload3DFiller
+        open={uploading}
+        progress={uploadProgress}
+        fileName={uploadingFile?.name}
+        fileSize={uploadingFile?.size}
+      />
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-sm text-slate-500">Upload project files — static data/zip archives, PRD documents, and general files. Set a public download link to share with anyone.</p>
+        {driveConnected ? (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
+            <HardDrive className="w-3.5 h-3.5" />
+            Google Drive Connected
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={handleConnectDrive}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-sm transition"
+          >
+            <HardDrive className="w-3.5 h-3.5" />
+            Connect Google Drive
+          </button>
+        )}
       </div>
+
+      {/* Google Drive Auto-Backup & Restore */}
+      {driveConnected && <GoogleDriveBackupPanel onRestored={onChanged} />}
 
       {/* Upload row */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3">

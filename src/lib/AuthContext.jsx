@@ -22,6 +22,9 @@ export const AuthProvider = ({ children }) => {
 
         // 1. Immediately recover existing persistent session from localStorage
         const { data: { session } } = await supabase.auth.getSession();
+        if (session?.provider_token) {
+          localStorage.setItem('google_drive_provider_token', session.provider_token);
+        }
         if (session?.user) {
           setUser(session.user);
           setIsAuthenticated(true);
@@ -32,10 +35,14 @@ export const AuthProvider = ({ children }) => {
 
         // 2. Listen to subsequent auth state changes (login, logout, token refresh)
         const { data } = supabase.auth.onAuthStateChange((event, currentSession) => {
+          if (currentSession?.provider_token) {
+            localStorage.setItem('google_drive_provider_token', currentSession.provider_token);
+          }
           if (currentSession?.user) {
             setUser(currentSession.user);
             setIsAuthenticated(true);
           } else if (event === 'SIGNED_OUT') {
+            localStorage.removeItem('google_drive_provider_token');
             setUser(null);
             setIsAuthenticated(false);
           }
