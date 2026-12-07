@@ -6,7 +6,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { LOGO_URL } from "@/components/landing/Reveal";
 import {
   LayoutDashboard, FolderKanban, Users, Server, FileText, Receipt, Share2,
-  Globe, HardDrive, BarChart3, Settings as SettingsIcon,
+  Globe, HardDrive, BarChart3, Settings as SettingsIcon, CloudUpload,
   Menu, LogOut, Search, KeyRound, PanelLeftClose, PanelLeftOpen, Download, Plus
 } from "lucide-react";
 import { usePWA } from "@/lib/PWAContext";
@@ -24,6 +24,7 @@ const navItems = [
   { to: "/hosting", label: "Hosting", icon: HardDrive },
   { to: "/finance", label: "Finance", icon: BarChart3 },
   { to: "/reports", label: "Reports", icon: BarChart3 },
+  { to: "/backup-restore", label: "Backup & Restore", icon: CloudUpload },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 

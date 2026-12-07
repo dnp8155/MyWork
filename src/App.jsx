@@ -37,6 +37,7 @@ import Payments from '@/pages/Payments';
 import Expenses from '@/pages/Expenses';
 import Notifications from '@/pages/Notifications';
 import Settings from '@/pages/Settings';
+import BackupRestore from '@/pages/BackupRestore';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -97,6 +98,7 @@ const AuthenticatedApp = () => {
           <Route path="/expenses" element={<Expenses />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/backup-restore" element={<BackupRestore />} />
         </Route>
       </Route>
 
