@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { uploadFileToGoogleDrive, connectGoogleDrive, isGoogleDriveConnected } from "@/lib/googleDriveClient";
+import { uploadFileToGoogleDrive, connectGoogleDrive, isGoogleDriveConnected, deleteFileFromGoogleDrive } from "@/lib/googleDriveClient";
 import Upload3DFiller from "@/components/ui/Upload3DFiller";
 import GoogleDriveBackupPanel from "@/components/ui/GoogleDriveBackupPanel";
 import { useToast } from "@/components/ui/use-toast";
@@ -78,6 +78,13 @@ export default function DocumentsSection({ project, documents, onChanged }) {
 
   const deleteDoc = async (d) => {
     if (!window.confirm(`Delete "${d.title}"?`)) return;
+    try {
+      if (d.file_url?.includes("drive.google.com") || d.drive_file_id) {
+        await deleteFileFromGoogleDrive(d.drive_file_id || d.file_url);
+      }
+    } catch (err) {
+      toast({ title: "Drive delete warning", description: err.message, variant: "destructive" });
+    }
     await base44.entities.ProjectDocument.delete(d.id);
     await base44.entities.AuditLog.create({
       action: "deleted", entity: "ProjectDocument", entity_id: d.id,

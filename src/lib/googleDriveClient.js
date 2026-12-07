@@ -322,3 +322,29 @@ export async function restoreFromGoogleDrive(fileId) {
   }
   return await res.json();
 }
+
+export function extractDriveFileId(fileIdOrUrl) {
+  if (!fileIdOrUrl) return null;
+  if (!fileIdOrUrl.includes("/")) return fileIdOrUrl;
+  const dMatch = fileIdOrUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (dMatch) return dMatch[1];
+  const idMatch = fileIdOrUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return idMatch ? idMatch[1] : null;
+}
+
+/**
+ * Deletes a file from Google Drive by file ID or Google Drive URL.
+ */
+export async function deleteFileFromGoogleDrive(fileIdOrUrl) {
+  const fileId = extractDriveFileId(fileIdOrUrl);
+  if (!fileId) return;
+  const accessToken = await getGoogleDriveAccessToken();
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok && res.status !== 404) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Failed to delete from Google Drive (${res.status}): ${errText}`);
+  }
+}
