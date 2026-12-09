@@ -7,6 +7,7 @@ import {
   restoreFromGoogleDrive,
 } from "@/lib/googleDriveClient";
 import { useToast } from "@/components/ui/use-toast";
+import Upload3DFiller from "@/components/ui/Upload3DFiller";
 import { CloudUpload, RotateCcw, RefreshCw, CheckCircle2 } from "lucide-react";
 
 const AUTO_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -37,6 +38,7 @@ export default function GoogleDriveBackupPanel({ onRestored }) {
   const [restoringId, setRestoringId] = useState(null);
   const [backups, setBackups] = useState([]);
   const [showList, setShowList] = useState(false);
+  const [fillerProgress, setFillerProgress] = useState(0);
   const [lastBackup, setLastBackup] = useState(() => {
     const ts = localStorage.getItem("mywork_last_drive_backup");
     return ts ? new Date(Number(ts)) : null;
@@ -68,9 +70,12 @@ export default function GoogleDriveBackupPanel({ onRestored }) {
 
   const handleBackupNow = async () => {
     setBackingUp(true);
+    setFillerProgress(25);
     try {
       const snapshot = await collectSnapshot();
+      setFillerProgress(65);
       await backupToGoogleDrive(snapshot);
+      setFillerProgress(100);
       setLastBackup(new Date());
       toast({ title: "Backup saved to Google Drive (MyWork-Backups)" });
       if (showList) {
@@ -106,8 +111,10 @@ export default function GoogleDriveBackupPanel({ onRestored }) {
       return;
     }
     setRestoringId(file.id);
+    setFillerProgress(25);
     try {
       const snapshot = await restoreFromGoogleDrive(file.id);
+      setFillerProgress(60);
       const entities = snapshot?.entities || {};
       let restoredCount = 0;
 
@@ -126,6 +133,7 @@ export default function GoogleDriveBackupPanel({ onRestored }) {
         }
       }
 
+      setFillerProgress(100);
       toast({ title: `Restore complete (${restoredCount} items restored)` });
       onRestored?.();
     } catch (err) {
@@ -137,6 +145,11 @@ export default function GoogleDriveBackupPanel({ onRestored }) {
 
   return (
     <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+      <Upload3DFiller
+        open={backingUp || Boolean(restoringId)}
+        progress={fillerProgress}
+        fileName={backingUp ? "Backing up workspace to Google Drive..." : "Restoring backup from Google Drive..."}
+      />
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 text-xs text-slate-600">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

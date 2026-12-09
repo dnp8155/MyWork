@@ -55,10 +55,10 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
         <KpiGroup title="Projects" icon={FolderKanban} items={[
           { label: "Total", value: k.projectKPIs.total },
-          { label: "Active", value: k.projectKPIs.active },
           { label: "Completed", value: k.projectKPIs.completed },
-          { label: "On Hold", value: k.projectKPIs.on_hold },
           { label: "Pending", value: k.projectKPIs.pending },
+          { label: "On Hold", value: k.projectKPIs.on_hold },
+          { label: "Declined", value: k.projectKPIs.declined },
         ]} />
         <KpiGroup title="Invoices" icon={Receipt} items={[
           { label: "Draft", value: k.invoiceKPIs.draft },

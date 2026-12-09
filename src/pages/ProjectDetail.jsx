@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAppData } from "@/hooks/useAppData";
-import { computeProjectFinancials, formatCurrency } from "@/lib/finance";
+import { computeProjectFinancials, formatCurrency, getEffectiveProjectStatus } from "@/lib/finance";
 import PageHeader from "@/components/PageHeader";
 import StatusBadge from "@/components/StatusBadge";
 import StatCard from "@/components/StatCard";
@@ -16,7 +16,7 @@ import DomainForm from "@/components/projects/DomainForm";
 import HostingForm from "@/components/projects/HostingForm";
 import DocumentsSection from "@/components/projects/DocumentsSection";
 import {
-  ArrowLeft, Wallet, TrendingUp, TrendingDown, Clock, Percent, Users,
+  ArrowLeft, Wallet, TrendingUp, TrendingDown, Clock, Percent, Users, MessageCircle,
   Plus, Globe, HardDrive, Server, History,
   KeyRound, Eye, EyeOff, Pencil, Trash2, Database, Github,
 } from "lucide-react";
@@ -59,6 +59,16 @@ export default function ProjectDetail() {
   if (!project) return <div className="text-center py-16"><p className="text-slate-500">Project not found.</p><Link to="/projects" className="text-indigo-600 text-sm">← Back to Projects</Link></div>;
 
   const f = computeProjectFinancials(project, payments, expenses);
+  const effectiveStatus = getEffectiveProjectStatus(project, payments, expenses);
+  const updateQuickStatus = async (newStatus) => {
+    await base44.entities.Project.update(project.id, { status: newStatus });
+    refresh();
+    toast({ title: "Status updated" });
+  };
+  const sendWhatsAppReminder = () => {
+    const msg = `Hello${project.client_name ? ` ${project.client_name}` : ""}, this is a friendly payment reminder for project "${project.name}". Pending amount: ${formatCurrency(f.pending)}. Thank you!`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  };
   const projectPayments = (payments || []).filter((p) => p.project_id === id).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const projectExpenses = (expenses || []).filter((e) => e.project_id === id).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const projectQuotes = (quotations || []).filter((q) => q.project_id === id);
@@ -115,7 +125,27 @@ export default function ProjectDetail() {
         subtitle={`${project.project_number} • ${project.client_name || "No client"} • ${project.project_type === "recurring" ? "Recurring" : "Fixed"}`}
         actions={
           <div className="flex items-center gap-2 flex-wrap">
-            <StatusBadge status={project.status} />
+            <StatusBadge status={effectiveStatus} />
+            <select
+              value={project.status === "on_hold" || project.status === "declined" ? project.status : "auto"}
+              onChange={(e) => updateQuickStatus(e.target.value === "auto" ? "pending" : e.target.value)}
+              className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              title="Quick Status"
+            >
+              <option value="auto">Auto (By Payment)</option>
+              <option value="on_hold">On Hold</option>
+              <option value="declined">Declined</option>
+            </select>
+            {f.pending > 0 && (
+              <button
+                type="button"
+                onClick={sendWhatsAppReminder}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
+                title="Send WhatsApp Payment Reminder"
+              >
+                <MessageCircle className="w-4 h-4" /> Remind
+              </button>
+            )}
             <button onClick={() => setEditModal(true)} className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
               <Pencil className="w-4 h-4" /> Edit
             </button>

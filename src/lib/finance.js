@@ -124,12 +124,14 @@ export const computeDashboardKPIs = (projects, payments, expenses, invoices, quo
   const thisMonthExpenses = expenses.filter((e) => isThisMonth(e.date)).reduce((s, e) => s + Number(e.amount || 0), 0);
   const thisMonthProfit = thisMonthRevenue - thisMonthExpenses;
 
+  const nonArchived = (projects || []).filter((p) => p.status !== "archived");
+  const statusOf = (p) => getEffectiveProjectStatus(p, payments, expenses);
   const projectKPIs = {
-    total: projects.length,
-    active: projects.filter((p) => p.status === "active").length,
-    completed: projects.filter((p) => p.status === "completed").length,
-    on_hold: projects.filter((p) => p.status === "on_hold").length,
-    pending: projects.filter((p) => p.status === "pending").length,
+    total: nonArchived.length,
+    completed: nonArchived.filter((p) => statusOf(p) === "completed").length,
+    pending: nonArchived.filter((p) => statusOf(p) === "pending").length,
+    on_hold: nonArchived.filter((p) => statusOf(p) === "on_hold").length,
+    declined: nonArchived.filter((p) => statusOf(p) === "declined").length,
   };
 
   const invoiceStatus = (st) => invoices.filter((i) => i.status === st).length;
