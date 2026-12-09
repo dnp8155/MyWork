@@ -17,6 +17,12 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
   const recurring = p.project_type === "recurring";
   const f = computeProjectFinancials(p, payments, expenses);
   const effectiveStatus = getEffectiveProjectStatus(p, payments, expenses);
+  const cardTone = {
+    completed: "bg-emerald-50/45 border-emerald-200/80 hover:border-emerald-300",
+    pending: "bg-amber-50/45 border-amber-200/80 hover:border-amber-300",
+    on_hold: "bg-rose-50/45 border-rose-200/80 hover:border-rose-300",
+    declined: "bg-red-50/50 border-red-200/80 hover:border-red-300",
+  }[effectiveStatus] || "bg-white border-slate-200 hover:border-indigo-200";
 
   const months = Number(p.number_of_months) || 0;
   const monthly = Number(p.monthly_amount) || 0;
@@ -42,7 +48,7 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
       )}
       <div
         onClick={() => navigate(`/projects/${p.id}`)}
-        className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-4 flex flex-col hover:shadow-md hover:border-indigo-200 transition cursor-pointer"
+        className={`rounded-xl border shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-4 flex flex-col hover:shadow-md transition cursor-pointer ${cardTone}`}
       >
         <div className="flex items-start justify-between gap-2 mb-3">
           <div className="w-11 h-11 rounded-lg bg-slate-100 border border-slate-100 overflow-hidden flex items-center justify-center flex-shrink-0">
