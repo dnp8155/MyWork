@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import StatusBadge from "@/components/StatusBadge";
-import { computeProjectFinancials, formatCurrency } from "@/lib/finance";
+import { computeProjectFinancials, formatCurrency, getEffectiveProjectStatus } from "@/lib/finance";
 import {
   Briefcase, Calendar, MoreVertical, Eye, Pencil, IndianRupee, Receipt,
   Globe, HardDrive, FileText, ReceiptText, Archive, Trash2,
@@ -16,6 +16,7 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
   const navigate = useNavigate();
   const recurring = p.project_type === "recurring";
   const f = computeProjectFinancials(p, payments, expenses);
+  const effectiveStatus = getEffectiveProjectStatus(p, payments, expenses);
 
   const months = Number(p.number_of_months) || 0;
   const monthly = Number(p.monthly_amount) || 0;
@@ -52,7 +53,7 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
             )}
           </div>
           <div className="flex items-center gap-1.5 relative">
-            <StatusBadge status={p.status} />
+            <StatusBadge status={effectiveStatus} />
             <button
               onClick={(e) => { e.stopPropagation(); setMenuOpen((o) => !o); }}
               className="w-6 h-6 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600 flex items-center justify-center flex-shrink-0"
@@ -128,7 +129,7 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
 
         <div className="mt-auto flex items-center gap-1.5 text-[11px] text-slate-500">
           <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
-          <span className="truncate">{fmtDate(p.start_date)} \u2192 {fmtDate(p.expected_completion_date || p.recurring_end_date)}</span>
+          <span className="truncate">{fmtDate(p.start_date)} → {fmtDate(p.expected_completion_date || p.recurring_end_date)}</span>
         </div>
       </div>
     </>

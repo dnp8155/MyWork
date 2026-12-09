@@ -39,6 +39,26 @@ export const computeProjectFinancials = (project, payments, expenses) => {
   return { value, received, pending, expenses: exp, profit, margin };
 };
 
+/**
+ * Computes effective project status:
+ * - Manual overrides ("on_hold", "declined", "archived") are always preserved.
+ * - Otherwise, 100% paid -> "completed", <100% paid -> "pending".
+ */
+export const getEffectiveProjectStatus = (project, payments, expenses) => {
+  if (!project) return "pending";
+  if (project.status === "on_hold" || project.status === "declined" || project.status === "archived") {
+    return project.status;
+  }
+  const f = computeProjectFinancials(project, payments, expenses);
+  if (project.project_type === "recurring") {
+    const months = Number(project.number_of_months) || 0;
+    const monthly = Number(project.monthly_amount) || 0;
+    const paidMonths = monthly > 0 ? Math.min(months, Math.floor(f.received / monthly)) : 0;
+    return months > 0 && paidMonths >= months ? "completed" : "pending";
+  }
+  return f.value > 0 && f.received >= f.value ? "completed" : "pending";
+};
+
 // ---- Invoice financials ----
 export const invoicePaid = (invoice, payments) => {
   return (payments || [])

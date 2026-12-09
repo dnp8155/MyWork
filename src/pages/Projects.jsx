@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppData } from "@/hooks/useAppData";
 import { base44 } from "@/api/base44Client";
-import { computeProjectFinancials, formatCurrency } from "@/lib/finance";
+import { computeProjectFinancials, formatCurrency, getEffectiveProjectStatus } from "@/lib/finance";
 import PageHeader from "@/components/PageHeader";
 import EmptyState from "@/components/EmptyState";
 import ProjectForm from "@/components/projects/ProjectForm";
@@ -16,9 +16,10 @@ import { useConfirm } from "@/components/ConfirmDialog";
 
 const TABS = [
   { key: "all", label: "All Projects" },
-  { key: "active", label: "Active" },
+  { key: "pending", label: "Pending" },
   { key: "completed", label: "Completed" },
   { key: "on_hold", label: "On Hold" },
+  { key: "declined", label: "Declined" },
 ];
 
 export default function Projects() {
@@ -35,14 +36,16 @@ export default function Projects() {
   const navigate = useNavigate();
 
   const all = (projects || []).filter((p) => p.status !== "archived");
+  const statusOf = (p) => getEffectiveProjectStatus(p, payments, expenses);
   const counts = {
     all: all.length,
-    active: all.filter((p) => p.status === "active").length,
-    completed: all.filter((p) => p.status === "completed").length,
-    on_hold: all.filter((p) => p.status === "on_hold").length,
+    pending: all.filter((p) => statusOf(p) === "pending").length,
+    completed: all.filter((p) => statusOf(p) === "completed").length,
+    on_hold: all.filter((p) => statusOf(p) === "on_hold").length,
+    declined: all.filter((p) => statusOf(p) === "declined").length,
   };
   const filtered = all
-    .filter((p) => tab === "all" || p.status === tab)
+    .filter((p) => tab === "all" || statusOf(p) === tab)
     .filter((p) => typeFilter === "all" || (typeFilter === "fixed" ? p.project_type !== "recurring" : p.project_type === "recurring"))
     .filter((p) => clientFilter === "all" || p.client_id === clientFilter)
     .filter((p) =>

@@ -324,6 +324,7 @@ export default function ProjectForm({ _clients, base44Accounts, existing, expens
               <option value="active">Active</option>
               <option value="completed">Completed</option>
               <option value="on_hold">On Hold</option>
+              <option value="declined">Declined</option>
             </Select>
             {form.project_type === "recurring" && (
               <>

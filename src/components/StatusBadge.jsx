@@ -1,14 +1,15 @@
 import React from "react";
 
 const statusStyles = {
-  active: "bg-blue-50 text-blue-700",
-  completed: "bg-blue-50 text-blue-700",
-  paid: "bg-blue-50 text-blue-700",
-  approved: "bg-blue-50 text-blue-700",
-  sent: "bg-blue-50 text-blue-700",
-  viewed: "bg-blue-50 text-blue-700",
-  on_hold: "bg-slate-100 text-slate-600",
-  pending: "bg-slate-100 text-slate-600",
+  active: "bg-blue-50 text-blue-700 border border-blue-200",
+  completed: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+  paid: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+  approved: "bg-blue-50 text-blue-700 border border-blue-200",
+  sent: "bg-blue-50 text-blue-700 border border-blue-200",
+  viewed: "bg-blue-50 text-blue-700 border border-blue-200",
+  on_hold: "bg-rose-50 text-rose-700 border border-rose-200",
+  declined: "bg-red-50 text-red-700 border border-red-200",
+  pending: "bg-amber-50 text-amber-700 border border-amber-200",
   draft: "bg-slate-100 text-slate-600",
   upcoming: "bg-slate-100 text-slate-600",
   due: "bg-slate-100 text-slate-600",
@@ -23,7 +24,7 @@ const statusStyles = {
 };
 
 const labelMap = {
-  on_hold: "On Hold", partially_paid: "Partially Paid", expiring_soon: "Expiring Soon",
+  on_hold: "On Hold", declined: "Declined", partially_paid: "Partially Paid", expiring_soon: "Expiring Soon",
   bank_transfer: "Bank Transfer", other_income: "Other Income", other: "Other",
   employee_salary: "Employee Salary",
 };
