@@ -19,48 +19,36 @@ export function setAiGatewayKey(key) {
 }
 
 export const AI_MODELS = [
-  { id: "openai/gpt-4o-mini", label: "GPT-4o Mini" },
-  { id: "google/gemini-2.0-flash", label: "Gemini 2.0 Flash" },
-  { id: "anthropic/claude-3.5-haiku", label: "Claude 3.5 Haiku" },
+  { id: "meta/llama-3.1-8b-instruct", label: "Llama 3.1 8B (NVIDIA)" },
+  { id: "meta/llama-3.3-70b-instruct", label: "Llama 3.3 70B (NVIDIA)" },
 ];
 
 /**
- * Sends a chat completion request through Vercel AI Gateway.
+ * Sends a chat completion request via /api/ai (server-side proxy, no CORS).
  */
-export async function askAiGateway({ messages, model = "openai/gpt-4o-mini", systemPrompt = "" }) {
+export async function askAiGateway({ messages, model = "meta/llama-3.1-8b-instruct", systemPrompt = "" }) {
   const apiKey = getAiGatewayKey();
-  if (!apiKey) {
-    throw new Error(
-      "Vercel AI Gateway API key is missing. Add VITE_AI_GATEWAY_API_KEY in Vercel or paste it in the AI settings."
-    );
-  }
 
   const fullMessages = systemPrompt
     ? [{ role: "system", content: systemPrompt }, ...messages]
     : messages;
 
-  const isNvidia = apiKey.startsWith("nvapi-");
-  const endpoint = isNvidia ? NVIDIA_URL : AI_GATEWAY_URL;
-  const resolvedModel = isNvidia ? "meta/llama-3.1-8b-instruct" : model;
-
-  const res = await fetch(endpoint, {
+  const res = await fetch("/api/ai", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: resolvedModel,
+      model,
       messages: fullMessages,
-      temperature: 0.5,
+      apiKey,
     }),
   });
 
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`AI Gateway error (${res.status}): ${errText || res.statusText}`);
+    throw new Error(data?.error || `AI error (${res.status})`);
   }
 
-  const data = await res.json();
   return data.choices?.[0]?.message?.content || "No response received.";
 }
