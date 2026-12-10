@@ -1,8 +1,10 @@
 const AI_GATEWAY_URL = "https://ai-gateway.vercel.sh/v1/chat/completions";
+const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 const KEY_STORAGE = "vercel_ai_gateway_key";
 
 export function getAiGatewayKey() {
   return (
+    import.meta.env.VITE_NVIDIA_API_KEY ||
     import.meta.env.VITE_AI_GATEWAY_API_KEY ||
     import.meta.env.AI_GATEWAY_API_KEY ||
     localStorage.getItem(KEY_STORAGE) ||
@@ -37,14 +39,18 @@ export async function askAiGateway({ messages, model = "openai/gpt-4o-mini", sys
     ? [{ role: "system", content: systemPrompt }, ...messages]
     : messages;
 
-  const res = await fetch(AI_GATEWAY_URL, {
+  const isNvidia = apiKey.startsWith("nvapi-");
+  const endpoint = isNvidia ? NVIDIA_URL : AI_GATEWAY_URL;
+  const resolvedModel = isNvidia ? "meta/llama-3.1-8b-instruct" : model;
+
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model,
+      model: resolvedModel,
       messages: fullMessages,
       temperature: 0.5,
     }),
