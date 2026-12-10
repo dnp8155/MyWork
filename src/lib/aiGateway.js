@@ -4,6 +4,7 @@ const KEY_STORAGE = "vercel_ai_gateway_key";
 export function getAiGatewayKey() {
   return (
     import.meta.env.VITE_AI_GATEWAY_API_KEY ||
+    import.meta.env.AI_GATEWAY_API_KEY ||
     localStorage.getItem(KEY_STORAGE) ||
     ""
   ).trim();
