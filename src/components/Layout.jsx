@@ -29,6 +29,7 @@ const navItems = [
 ];
 
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
+import AiAssistantWidget from "@/components/ui/AiAssistantWidget";
 
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -47,6 +48,7 @@ export default function Layout() {
   return (
     <div className="h-screen bg-slate-50 flex overflow-hidden">
       <PWAInstallPrompt />
+      <AiAssistantWidget />
       {/* Sidebar */}
       <aside
         className={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 ${
