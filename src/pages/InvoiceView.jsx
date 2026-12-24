@@ -96,15 +96,15 @@ export default function InvoiceView() {
       {/* Executive A4 Invoice Sheet */}
       <div
         ref={invoiceCardRef}
-        className="relative bg-white text-slate-900 w-full max-w-[210mm] min-h-[297mm] mx-auto p-8 sm:p-11 border border-slate-200 shadow-xl print:shadow-none print:border-0 print:w-[210mm] print:min-h-[297mm] print:p-9 print:m-0 flex flex-col font-sans overflow-hidden"
+        className="relative bg-white text-slate-900 w-full max-w-[210mm] mx-auto p-7 sm:p-9 border border-slate-200 shadow-xl print:shadow-none print:border-0 print:w-[210mm] print:p-8 print:m-0 flex flex-col font-sans overflow-hidden"
         style={{ WebkitPrintColorAdjust: "exact" }}
       >
         {/* Subtle Logo-Only Watermark */}
         <Watermark logo={company.logo} />
 
-        <div className="relative z-10 flex flex-col flex-1">
+        <div className="relative z-10 flex flex-col">
           {/* 1. Header */}
-          <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pb-7 border-b-2 border-slate-900">
+          <div className="flex flex-col sm:flex-row justify-between items-start gap-5 pb-5 border-b-2 border-slate-900">
             <div className="flex items-start gap-4">
               {company.logo ? (
                 <div className="w-14 h-14 rounded-lg border border-slate-200 p-1.5 flex items-center justify-center flex-shrink-0 bg-white">
@@ -162,7 +162,7 @@ export default function InvoiceView() {
           </div>
 
           {/* 2. Bill To & Invoice Metadata */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 py-7 border-b border-slate-200 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-5 border-b border-slate-200 text-xs">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
                 Bill To
@@ -214,7 +214,7 @@ export default function InvoiceView() {
           </div>
 
           {/* 3. Items Table */}
-          <div className="mt-7 flex-1">
+          <div className="mt-5">
             <table className="w-full text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-900 text-white uppercase tracking-wider text-[10px] font-bold">
@@ -242,7 +242,7 @@ export default function InvoiceView() {
           </div>
 
           {/* 4. Words + Payment History (Left) & Totals Summary (Right) */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-8 mt-8 pt-6 border-t border-slate-200 items-start">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 mt-6 pt-5 border-t border-slate-200 items-start">
             <div className="sm:col-span-7 space-y-5">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
@@ -330,7 +330,7 @@ export default function InvoiceView() {
           </div>
 
           {/* 5. Bank / UPI Details + Terms + Signature */}
-          <div className="mt-8 pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-6 text-[11px] items-end">
+          <div className="mt-6 pt-5 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-6 text-[11px] items-end">
             <div className="sm:col-span-7 space-y-4">
               {(company.bank_name || company.account_number || company.upi_id) && (
                 <div>
@@ -360,8 +360,8 @@ export default function InvoiceView() {
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
                 for {company.company_name || "MY COMPANY"}
               </p>
-              <div className="h-12 flex items-end justify-start sm:justify-end">
-                <span className="font-serif italic text-lg text-slate-800 border-b border-slate-900 pb-0.5 px-4">
+              <div className="h-10 flex items-end justify-start sm:justify-end">
+                <span className="font-serif italic text-base text-slate-800 border-b border-slate-900 pb-0.5 px-3 whitespace-nowrap">
                   {company.company_name || "Signature"}
                 </span>
               </div>
@@ -372,7 +372,7 @@ export default function InvoiceView() {
           </div>
 
           {/* Footer Note */}
-          <div className="mt-6 pt-3 border-t border-slate-100 text-center text-[10px] text-slate-400 tracking-wide">
+          <div className="mt-5 pt-3 border-t border-slate-100 text-center text-[10px] text-slate-400 tracking-wide">
             This is a computer-generated invoice.
           </div>
         </div>
