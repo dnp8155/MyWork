@@ -110,7 +110,7 @@ export default function InvoiceView() {
           </div>
         </div>
 
-        <div className="p-7 sm:p-9 space-y-7">
+        <div className="relative z-10 p-7 sm:p-9 space-y-7">
           {/* 2. Dual Metadata Cards (Billed To + Invoice Details) */}
           <div className="grid sm:grid-cols-2 gap-5">
             {/* Billed To Card */}
@@ -237,25 +237,25 @@ export default function InvoiceView() {
               )}
 
               {invPayments.length > 0 && (
-                <div className="bg-slate-100/90 border border-slate-200 p-4 rounded-xl space-y-2">
+                <div className="bg-slate-50/95 border border-slate-200 p-4 rounded-xl space-y-2.5">
                   <p className="text-[11px] font-black uppercase tracking-wider text-slate-800">PAYMENT HISTORY</p>
                   <div className="overflow-x-auto">
                     <table className="w-full text-[11px] text-left">
                       <thead>
-                        <tr className="text-slate-700 font-bold border-b border-slate-300">
-                          <th className="pb-1">Date</th>
-                          <th className="pb-1">Method</th>
-                          <th className="pb-1">Reference</th>
-                          <th className="pb-1 text-right">Amount</th>
+                        <tr className="text-slate-600 font-bold border-b border-slate-200">
+                          <th className="pb-2 pr-3 whitespace-nowrap">Date</th>
+                          <th className="pb-2 px-3 whitespace-nowrap">Method</th>
+                          <th className="pb-2 px-3">Reference</th>
+                          <th className="pb-2 pl-3 text-right whitespace-nowrap">Amount</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200/60">
+                      <tbody className="divide-y divide-slate-200/70">
                         {invPayments.map((p) => (
                           <tr key={p.id}>
-                            <td className="py-1 text-slate-600">{p.date}</td>
-                            <td className="py-1 text-slate-600">{p.payment_method?.replace("_", " ")}</td>
-                            <td className="py-1 font-mono text-slate-600">{p.reference || "—"}</td>
-                            <td className="py-1 text-right font-bold font-mono text-slate-900">{formatCurrency(p.amount, symbol)}</td>
+                            <td className="py-2 pr-3 text-slate-700 whitespace-nowrap font-mono">{p.date}</td>
+                            <td className="py-2 px-3 text-slate-700 whitespace-nowrap uppercase">{p.payment_method?.replace("_", " ")}</td>
+                            <td className="py-2 px-3 text-slate-600">{p.reference || "—"}</td>
+                            <td className="py-2 pl-3 text-right font-bold font-mono text-slate-900 whitespace-nowrap">{formatCurrency(p.amount, symbol)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -266,7 +266,7 @@ export default function InvoiceView() {
             </div>
 
             {/* Right: Calculations */}
-            <div className="sm:col-span-5 space-y-1.5 text-xs font-semibold text-slate-700">
+            <div className="sm:col-span-5 bg-white/95 border border-slate-200 rounded-xl p-4 space-y-2 text-xs font-semibold text-slate-700">
               <div className="flex justify-between py-1">
                 <span>Subtotal:</span>
                 <span className="font-bold font-mono text-slate-900">{formatCurrency(invoice.subtotal, symbol)}</span>
@@ -323,14 +323,14 @@ export default function InvoiceView() {
                 {invoice.notes || invoice.description || "Standard T&C applied. Payment due within the stipulated period.\nContact for queries."}
               </p>
             </div>
-            <div className="text-center sm:text-right space-y-1">
-              <p className="font-bold text-slate-900">Authorized Signatory</p>
+            <div className="text-center sm:text-right space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">For {company.company_name || "Company"}</p>
               <div className="h-10 flex items-center justify-center sm:justify-end">
-                <span className="font-serif italic text-lg text-indigo-900 opacity-80 border-b border-slate-400 px-4">
+                <span className="font-serif italic text-lg text-indigo-900 opacity-85 border-b border-slate-400 px-4">
                   {company.company_name || "Authorized Signature"}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">Authorized Signatory</p>
+              <p className="text-[11px] font-semibold text-slate-700">Authorized Signatory</p>
             </div>
           </div>
         </div>
