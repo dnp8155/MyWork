@@ -144,7 +144,7 @@ export default function InvoiceView() {
                 {invoice.invoice_number}
               </p>
               <span
-                className={`inline-block mt-2 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                className={`inline-flex items-center justify-center mt-2 h-5 px-3 pb-[1px] leading-none text-[10px] font-bold uppercase tracking-wider rounded-full border ${
                   f.pending <= 0 && Number(invoice.total) > 0
                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                     : f.paid > 0
