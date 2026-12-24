@@ -7,18 +7,19 @@ import { toast } from "react-hot-toast";
  */
 export async function exportElementToPdfFile(element, filename = "document.pdf") {
   const canvas = await html2canvas(element, {
-    scale: 2,
+    scale: 3,
     useCORS: true,
     logging: false,
     backgroundColor: "#ffffff",
     windowWidth: 1024, // stabilize desktop layout rendering
   });
 
-  const imgData = canvas.toDataURL("image/jpeg", 0.95);
+  const imgData = canvas.toDataURL("image/png");
   const pdf = new jsPDF({
     orientation: "portrait",
     unit: "mm",
     format: "a4",
+    compress: true,
   });
 
   const imgWidth = 210; // A4 width in mm
@@ -27,13 +28,13 @@ export async function exportElementToPdfFile(element, filename = "document.pdf")
   let heightLeft = imgHeight;
   let position = 0;
 
-  pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
+  pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight, undefined, "FAST");
   heightLeft -= pageHeight;
 
   while (heightLeft > 0) {
     position = heightLeft - imgHeight;
     pdf.addPage();
-    pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
+    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight, undefined, "FAST");
     heightLeft -= pageHeight;
   }
 

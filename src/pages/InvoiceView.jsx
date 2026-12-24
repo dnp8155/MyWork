@@ -284,47 +284,51 @@ export default function InvoiceView() {
               )}
             </div>
 
-            <div className="sm:col-span-5 bg-slate-50/95 border border-slate-200 rounded-lg p-4 space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-600">Subtotal</span>
-                <span className="font-mono font-semibold text-slate-900">{formatCurrency(invoice.subtotal, symbol)}</span>
-              </div>
-              {Number(invoice.discount) > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Discount</span>
-                  <span className="font-mono font-semibold">-{formatCurrency(invoice.discount, symbol)}</span>
-                </div>
-              )}
-              {invoice.tax_rate ? (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">CGST ({invoice.tax_rate / 2}%)</span>
-                    <span className="font-mono font-medium text-slate-800">{formatCurrency((Number(invoice.tax) || 0) / 2, symbol)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">SGST ({invoice.tax_rate / 2}%)</span>
-                    <span className="font-mono font-medium text-slate-800">{formatCurrency((Number(invoice.tax) || 0) / 2, symbol)}</span>
-                  </div>
-                </>
-              ) : Number(invoice.tax) > 0 ? (
+            <div className="sm:col-span-5 bg-slate-50/95 border border-slate-200 rounded-lg p-4 text-xs">
+              <div className="space-y-2 pb-3">
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Tax</span>
-                  <span className="font-mono font-medium text-slate-800">{formatCurrency(invoice.tax, symbol)}</span>
+                  <span className="text-slate-600">Subtotal</span>
+                  <span className="font-mono font-semibold text-slate-900">{formatCurrency(invoice.subtotal, symbol)}</span>
                 </div>
-              ) : null}
+                {Number(invoice.discount) > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Discount</span>
+                    <span className="font-mono font-semibold">-{formatCurrency(invoice.discount, symbol)}</span>
+                  </div>
+                )}
+                {invoice.tax_rate ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">CGST ({invoice.tax_rate / 2}%)</span>
+                      <span className="font-mono font-medium text-slate-800">{formatCurrency((Number(invoice.tax) || 0) / 2, symbol)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">SGST ({invoice.tax_rate / 2}%)</span>
+                      <span className="font-mono font-medium text-slate-800">{formatCurrency((Number(invoice.tax) || 0) / 2, symbol)}</span>
+                    </div>
+                  </>
+                ) : Number(invoice.tax) > 0 ? (
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Tax</span>
+                    <span className="font-mono font-medium text-slate-800">{formatCurrency(invoice.tax, symbol)}</span>
+                  </div>
+                ) : null}
+              </div>
 
-              <div className="flex justify-between items-center pt-2.5 mt-2 border-t-2 border-slate-900 text-sm font-black text-slate-900">
+              <div className="flex justify-between items-center py-2.5 border-t border-slate-900 text-sm font-black text-slate-900">
                 <span>Total</span>
                 <span className="font-mono">{formatCurrency(invoice.total, symbol)}</span>
               </div>
 
-              <div className="flex justify-between pt-2 text-emerald-700 font-semibold">
-                <span>Paid Amount</span>
-                <span className="font-mono font-bold">{formatCurrency(f.paid, symbol)}</span>
-              </div>
-              <div className={`flex justify-between font-semibold ${f.pending > 0 ? "text-rose-700" : "text-slate-600"}`}>
-                <span>Balance Due</span>
-                <span className="font-mono font-bold">{formatCurrency(f.pending, symbol)}</span>
+              <div className="space-y-1.5 pt-2 border-t border-slate-200">
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>Paid Amount</span>
+                  <span className="font-mono font-bold">{formatCurrency(f.paid, symbol)}</span>
+                </div>
+                <div className={`flex justify-between font-semibold ${f.pending > 0 ? "text-rose-700" : "text-slate-600"}`}>
+                  <span>Balance Due</span>
+                  <span className="font-mono font-bold">{formatCurrency(f.pending, symbol)}</span>
+                </div>
               </div>
             </div>
           </div>
