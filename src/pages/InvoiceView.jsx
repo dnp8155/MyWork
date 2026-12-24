@@ -41,7 +41,6 @@ export default function InvoiceView() {
   const invPayments = (payments || []).filter((p) => p.invoice_id === invoice.id);
   const symbol = company.currency_symbol || "₹";
   const items = invoice.items || [];
-  const totalQty = items.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
 
   const handleSharePdf = () => {
     if (invoiceCardRef.current) {
@@ -94,288 +93,287 @@ export default function InvoiceView() {
         </div>
       </div>
 
-      {/* Tally-style A4 Tax Invoice Sheet */}
+      {/* Executive A4 Invoice Sheet */}
       <div
         ref={invoiceCardRef}
-        className="relative bg-white text-slate-900 w-full max-w-[210mm] min-h-[297mm] mx-auto p-6 sm:p-8 shadow-lg print:shadow-none print:w-[210mm] print:min-h-[297mm] print:p-6 print:m-0 flex flex-col font-sans"
+        className="relative bg-white text-slate-900 w-full max-w-[210mm] min-h-[297mm] mx-auto p-8 sm:p-11 border border-slate-200 shadow-xl print:shadow-none print:border-0 print:w-[210mm] print:min-h-[297mm] print:p-9 print:m-0 flex flex-col font-sans overflow-hidden"
         style={{ WebkitPrintColorAdjust: "exact" }}
       >
         {/* Subtle Logo-Only Watermark */}
         <Watermark logo={company.logo} />
 
         <div className="relative z-10 flex flex-col flex-1">
-          {/* Top Document Title */}
-          <div className="text-center pb-2">
-            <h1 className="text-base font-bold tracking-[0.18em] uppercase text-slate-900">INVOICE</h1>
+          {/* 1. Header */}
+          <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pb-7 border-b-2 border-slate-900">
+            <div className="flex items-start gap-4">
+              {company.logo ? (
+                <div className="w-14 h-14 rounded-lg border border-slate-200 p-1.5 flex items-center justify-center flex-shrink-0 bg-white">
+                  <Image src={company.logo} className="w-full h-full object-contain" fittingType="fit" />
+                </div>
+              ) : (
+                <div className="w-14 h-14 rounded-lg bg-slate-900 text-white flex items-center justify-center flex-shrink-0 text-xl font-black">
+                  {(company.company_name || "C").charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div>
+                <h2 className="text-lg font-extrabold tracking-tight text-slate-900 uppercase">
+                  {company.company_name || "MY COMPANY"}
+                </h2>
+                {company.address && (
+                  <p className="text-[11px] text-slate-500 mt-1 whitespace-pre-line max-w-xs leading-relaxed">
+                    {company.address}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-slate-600 mt-1">
+                  {company.phone && <span>{company.phone}</span>}
+                  {company.email && <span>{company.email}</span>}
+                </div>
+                {company.gst_number && (
+                  <p className="text-[11px] font-mono text-slate-500 mt-1">
+                    GSTIN: {company.gst_number}{company.pan ? ` · PAN: ${company.pan}` : ""}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="text-left sm:text-right">
+              <h1 className="text-3xl font-black tracking-[0.14em] text-slate-900 uppercase">
+                INVOICE
+              </h1>
+              <p className="text-xs font-mono font-semibold text-slate-500 mt-1.5">
+                {invoice.invoice_number}
+              </p>
+              <span
+                className={`inline-block mt-2 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                  f.pending <= 0 && Number(invoice.total) > 0
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : f.paid > 0
+                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                    : "bg-slate-100 text-slate-600 border-slate-200"
+                }`}
+              >
+                {f.pending <= 0 && Number(invoice.total) > 0
+                  ? "Paid"
+                  : f.paid > 0
+                  ? "Partially Paid"
+                  : "Unpaid"}
+              </span>
+            </div>
           </div>
 
-          {/* Outer Tally Grid Border */}
-          <div className="border border-slate-900 flex flex-col flex-1 text-[12px] leading-snug">
-            {/* Row 1: Seller Info (Left) + Invoice Metadata Grid (Right) */}
-            <div className="grid grid-cols-12 border-b border-slate-900">
-              {/* Seller Details */}
-              <div className="col-span-12 sm:col-span-6 p-3 sm:border-r border-b sm:border-b-0 border-slate-900">
-                <div className="flex items-start gap-3">
-                  {company.logo && (
-                    <div className="w-12 h-12 border border-slate-300 rounded p-1 flex items-center justify-center flex-shrink-0 bg-white">
-                      <Image src={company.logo} className="w-full h-full object-contain" fittingType="fit" />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm uppercase tracking-tight text-slate-900">
-                      {company.company_name || "MY COMPANY"}
-                    </div>
-                    {company.address && (
-                      <p className="text-[11px] text-slate-700 mt-0.5 whitespace-pre-line">{company.address}</p>
-                    )}
-                    {company.gst_number && (
-                      <p className="text-[11px] text-slate-800 mt-0.5">
-                        <span className="font-semibold">GSTIN/UIN:</span>{" "}
-                        <span className="font-mono">{company.gst_number}</span>
-                      </p>
-                    )}
-                    {company.pan && (
-                      <p className="text-[11px] text-slate-800">
-                        <span className="font-semibold">PAN:</span>{" "}
-                        <span className="font-mono">{company.pan}</span>
-                      </p>
-                    )}
-                    {(company.phone || company.email) && (
-                      <p className="text-[11px] text-slate-700 mt-0.5">
-                        {company.phone && <>Ph: {company.phone}</>}
-                        {company.phone && company.email && " | "}
-                        {company.email && <>Email: {company.email}</>}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Invoice Metadata 2x2 Grid */}
-              <div className="col-span-12 sm:col-span-6 grid grid-cols-2">
-                <div className="p-2 border-r border-b border-slate-900">
-                  <div className="text-[10px] text-slate-600">Invoice No.</div>
-                  <div className="font-bold font-mono text-slate-900 mt-0.5">{invoice.invoice_number}</div>
-                </div>
-                <div className="p-2 border-b border-slate-900">
-                  <div className="text-[10px] text-slate-600">Dated</div>
-                  <div className="font-bold font-mono text-slate-900 mt-0.5">{invoice.invoice_date || "—"}</div>
-                </div>
-                <div className="p-2 border-r border-b border-slate-900">
-                  <div className="text-[10px] text-slate-600">Due Date</div>
-                  <div className="font-semibold font-mono text-slate-900 mt-0.5">{invoice.due_date || "—"}</div>
-                </div>
-                <div className="p-2 border-b border-slate-900">
-                  <div className="text-[10px] text-slate-600">Mode/Terms of Payment</div>
-                  <div className="font-semibold uppercase text-slate-900 mt-0.5">
-                    {invoice.payment_method ? invoice.payment_method.replace("_", " ") : "As Agreed"}
-                  </div>
-                </div>
-                <div className="col-span-2 p-2">
-                  <div className="text-[10px] text-slate-600">Project Reference</div>
-                  <div className="font-semibold text-slate-900 mt-0.5">{project?.name || "—"}</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Row 2: Buyer (Bill To) */}
-            <div className="p-3 border-b border-slate-900">
-              <div className="text-[10px] text-slate-600 mb-0.5">Buyer (Bill To)</div>
-              <div className="font-bold text-[13px] text-slate-900">{invoice.client_name || client?.name || "N/A"}</div>
+          {/* 2. Bill To & Invoice Metadata */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 py-7 border-b border-slate-200 text-xs">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                Bill To
+              </p>
+              <p className="text-sm font-bold text-slate-900">
+                {invoice.client_name || client?.name || "N/A"}
+              </p>
               {client?.address && (
-                <p className="text-[11px] text-slate-700 mt-0.5 whitespace-pre-line max-w-md">{client.address}</p>
+                <p className="text-[11px] text-slate-600 mt-1 whitespace-pre-line leading-relaxed max-w-xs">
+                  {client.address}
+                </p>
               )}
-              <div className="flex flex-wrap gap-x-5 gap-y-0.5 text-[11px] text-slate-800 mt-1">
-                {client?.phone && <span><span className="font-semibold">Contact:</span> {client.phone}</span>}
-                {client?.email && <span><span className="font-semibold">Email:</span> {client.email}</span>}
-                {client?.gst_number && <span><span className="font-semibold">GSTIN/UIN:</span> <span className="font-mono">{client.gst_number}</span></span>}
+              <div className="text-[11px] text-slate-600 mt-1.5 space-y-0.5">
+                {client?.phone && <p>Contact: {client.phone}</p>}
+                {client?.email && <p>Email: {client.email}</p>}
+                {client?.gst_number && <p className="font-mono">GSTIN: {client.gst_number}</p>}
               </div>
             </div>
 
-            {/* Row 3: Tally-style Items Table */}
-            <div className="flex-1 flex flex-col">
-              <table className="w-full border-collapse text-[12px] flex-1">
-                <thead>
-                  <tr className="border-b border-slate-900 text-slate-900 font-bold text-[11px]">
-                    <th className="py-2 px-2 w-12 text-center border-r border-slate-900">Sl No.</th>
-                    <th className="py-2 px-3 text-left border-r border-slate-900">Description of Goods / Services</th>
-                    <th className="py-2 px-2 w-20 text-center border-r border-slate-900">Quantity</th>
-                    <th className="py-2 px-3 w-28 text-right border-r border-slate-900">Rate</th>
-                    <th className="py-2 px-3 w-32 text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((it, i) => (
-                    <tr key={i} className="align-top">
-                      <td className="py-2.5 px-2 text-center border-r border-slate-900 text-slate-800">{i + 1}</td>
-                      <td className="py-2.5 px-3 border-r border-slate-900 font-semibold text-slate-900">{it.description}</td>
-                      <td className="py-2.5 px-2 text-center border-r border-slate-900 font-mono text-slate-800">{it.quantity}</td>
-                      <td className="py-2.5 px-3 text-right border-r border-slate-900 font-mono text-slate-800">{formatCurrency(it.unit_price, symbol)}</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-slate-900">
-                        {formatCurrency((Number(it.quantity) || 0) * (Number(it.unit_price) || 0), symbol)}
-                      </td>
-                    </tr>
-                  ))}
-
-                  {/* Spacer row so Tally vertical lines extend cleanly down */}
-                  <tr className="h-36 sm:h-48">
-                    <td className="border-r border-slate-900" />
-                    <td className="border-r border-slate-900" />
-                    <td className="border-r border-slate-900" />
-                    <td className="border-r border-slate-900" />
-                    <td />
-                  </tr>
-
-                  {/* Subtotal */}
-                  <tr className="border-t border-slate-900">
-                    <td className="border-r border-slate-900" />
-                    <td className="py-1.5 px-3 text-right font-semibold border-r border-slate-900 text-slate-700">Subtotal</td>
-                    <td className="border-r border-slate-900" />
-                    <td className="border-r border-slate-900" />
-                    <td className="py-1.5 px-3 text-right font-mono font-semibold text-slate-900">{formatCurrency(invoice.subtotal, symbol)}</td>
-                  </tr>
-
-                  {/* Discount */}
-                  {Number(invoice.discount) > 0 && (
-                    <tr>
-                      <td className="border-r border-slate-900" />
-                      <td className="py-1 px-3 text-right font-semibold border-r border-slate-900 text-emerald-700">Discount</td>
-                      <td className="border-r border-slate-900" />
-                      <td className="border-r border-slate-900" />
-                      <td className="py-1 px-3 text-right font-mono font-semibold text-emerald-700">-{formatCurrency(invoice.discount, symbol)}</td>
-                    </tr>
-                  )}
-
-                  {/* GST Breakdown */}
-                  {invoice.tax_rate ? (
-                    <>
-                      <tr>
-                        <td className="border-r border-slate-900" />
-                        <td className="py-1 px-3 text-right font-semibold italic border-r border-slate-900 text-slate-800">
-                          Output CGST @ {invoice.tax_rate / 2}%
-                        </td>
-                        <td className="border-r border-slate-900" />
-                        <td className="py-1 px-3 text-right font-mono text-[11px] border-r border-slate-900 text-slate-600">{invoice.tax_rate / 2}%</td>
-                        <td className="py-1 px-3 text-right font-mono font-semibold text-slate-900">
-                          {formatCurrency((Number(invoice.tax) || 0) / 2, symbol)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="border-r border-slate-900" />
-                        <td className="py-1 px-3 text-right font-semibold italic border-r border-slate-900 text-slate-800">
-                          Output SGST @ {invoice.tax_rate / 2}%
-                        </td>
-                        <td className="border-r border-slate-900" />
-                        <td className="py-1 px-3 text-right font-mono text-[11px] border-r border-slate-900 text-slate-600">{invoice.tax_rate / 2}%</td>
-                        <td className="py-1 px-3 text-right font-mono font-semibold text-slate-900">
-                          {formatCurrency((Number(invoice.tax) || 0) / 2, symbol)}
-                        </td>
-                      </tr>
-                    </>
-                  ) : Number(invoice.tax) > 0 ? (
-                    <tr>
-                      <td className="border-r border-slate-900" />
-                      <td className="py-1 px-3 text-right font-semibold italic border-r border-slate-900 text-slate-800">Tax</td>
-                      <td className="border-r border-slate-900" />
-                      <td className="border-r border-slate-900" />
-                      <td className="py-1 px-3 text-right font-mono font-semibold text-slate-900">{formatCurrency(invoice.tax, symbol)}</td>
-                    </tr>
-                  ) : null}
-
-                  {/* Grand Total */}
-                  <tr className="border-t border-b border-slate-900 font-bold bg-slate-50/80">
-                    <td className="border-r border-slate-900" />
-                    <td className="py-2 px-3 text-right border-r border-slate-900 uppercase tracking-wide">Total</td>
-                    <td className="py-2 px-2 text-center border-r border-slate-900 font-mono">{totalQty}</td>
-                    <td className="border-r border-slate-900" />
-                    <td className="py-2 px-3 text-right font-mono text-[13px]">{formatCurrency(invoice.total, symbol)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* Row 4: Amount in Words + Paid/Balance Summary */}
-            <div className="grid grid-cols-12 border-b border-slate-900 text-[11px]">
-              <div className="col-span-12 sm:col-span-8 p-2.5 sm:border-r border-slate-900">
-                <span className="text-slate-600">Amount Chargeable (in words):</span>
-                <div className="font-bold text-slate-900 mt-0.5">{numberToWords(invoice.total)}</div>
+            <div className="sm:justify-self-end w-full sm:w-64 space-y-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                Invoice Details
+              </p>
+              <div className="flex justify-between gap-4 border-b border-slate-100 pb-1.5">
+                <span className="text-slate-500">Invoice No.</span>
+                <span className="font-mono font-semibold text-slate-900">{invoice.invoice_number}</span>
               </div>
-              <div className="col-span-12 sm:col-span-4 p-2.5 space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-600 font-medium">Paid Amount:</span>
-                  <span className="font-mono font-bold text-emerald-700">{formatCurrency(f.paid, symbol)}</span>
+              <div className="flex justify-between gap-4 border-b border-slate-100 pb-1.5">
+                <span className="text-slate-500">Date</span>
+                <span className="font-mono font-medium text-slate-800">{invoice.invoice_date || "—"}</span>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-slate-100 pb-1.5">
+                <span className="text-slate-500">Due Date</span>
+                <span className="font-mono font-medium text-slate-800">{invoice.due_date || "—"}</span>
+              </div>
+              {project && (
+                <div className="flex justify-between gap-4 border-b border-slate-100 pb-1.5">
+                  <span className="text-slate-500">Project</span>
+                  <span className="font-semibold text-slate-900">{project.name}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600 font-medium">Balance Due:</span>
-                  <span className={`font-mono font-bold ${f.pending > 0 ? "text-rose-700" : "text-slate-800"}`}>
-                    {formatCurrency(f.pending, symbol)}
-                  </span>
-                </div>
+              )}
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Mode</span>
+                <span className="font-semibold uppercase text-slate-800">
+                  {invoice.payment_method ? invoice.payment_method.replace("_", " ") : "UPI / Bank"}
+                </span>
               </div>
             </div>
+          </div>
 
-            {/* Row 5: Payment History (clean Tally table) */}
-            {invPayments.length > 0 && (
-              <div className="p-2.5 border-b border-slate-900">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">Payment History</div>
-                <table className="w-full text-[11px] border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-300 text-slate-600">
-                      <th className="py-1 pr-3 text-left whitespace-nowrap">Date</th>
-                      <th className="py-1 px-3 text-left whitespace-nowrap">Method</th>
-                      <th className="py-1 px-3 text-left">Reference</th>
-                      <th className="py-1 pl-3 text-right whitespace-nowrap">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {invPayments.map((p) => (
-                      <tr key={p.id}>
-                        <td className="py-1 pr-3 font-mono whitespace-nowrap text-slate-800">{p.date}</td>
-                        <td className="py-1 px-3 uppercase whitespace-nowrap text-slate-800">{p.payment_method?.replace("_", " ")}</td>
-                        <td className="py-1 px-3 text-slate-700">{p.reference || "—"}</td>
-                        <td className="py-1 pl-3 text-right font-mono font-semibold whitespace-nowrap text-slate-900">{formatCurrency(p.amount, symbol)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          {/* 3. Items Table */}
+          <div className="mt-7 flex-1">
+            <table className="w-full text-xs border-collapse">
+              <thead>
+                <tr className="bg-slate-900 text-white uppercase tracking-wider text-[10px] font-bold">
+                  <th className="py-3 px-3 w-12 text-center">#</th>
+                  <th className="py-3 px-4 text-left">Description</th>
+                  <th className="py-3 px-3 w-20 text-center">Qty</th>
+                  <th className="py-3 px-4 w-28 text-right">Rate</th>
+                  <th className="py-3 px-4 w-32 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 border-b border-slate-200">
+                {items.map((it, i) => (
+                  <tr key={i}>
+                    <td className="py-4 px-3 text-center text-slate-500 font-medium">{i + 1}</td>
+                    <td className="py-4 px-4 font-semibold text-slate-900">{it.description}</td>
+                    <td className="py-4 px-3 text-center font-mono text-slate-700">{it.quantity}</td>
+                    <td className="py-4 px-4 text-right font-mono text-slate-700">{formatCurrency(it.unit_price, symbol)}</td>
+                    <td className="py-4 px-4 text-right font-mono font-bold text-slate-900">
+                      {formatCurrency((Number(it.quantity) || 0) * (Number(it.unit_price) || 0), symbol)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-            {/* Row 6: Bank Details (if configured) */}
-            {(company.bank_name || company.account_number || company.upi_id) && (
-              <div className="p-2.5 border-b border-slate-900 text-[11px]">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-1">Company's Bank Details</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5">
-                  {company.bank_name && <div><span className="text-slate-600">Bank Name:</span> <span className="font-semibold">{company.bank_name}</span></div>}
-                  {company.account_number && <div><span className="text-slate-600">A/c No.:</span> <span className="font-mono font-semibold">{company.account_number}</span></div>}
-                  {company.ifsc_code && <div><span className="text-slate-600">Branch & IFS Code:</span> <span className="font-mono font-semibold">{company.ifsc_code}</span></div>}
-                  {company.upi_id && <div><span className="text-slate-600">UPI / GPay ID:</span> <span className="font-mono font-semibold">{company.upi_id}</span></div>}
-                </div>
-              </div>
-            )}
-
-            {/* Row 7: Declaration / Terms & Authorised Signatory */}
-            <div className="grid grid-cols-12 text-[11px]">
-              <div className="col-span-12 sm:col-span-7 p-3 sm:border-r border-b sm:border-b-0 border-slate-900">
-                <div className="font-bold underline mb-1">Declaration / Terms & Conditions</div>
-                <p className="text-slate-700 whitespace-pre-line leading-relaxed">
-                  {invoice.notes || invoice.description || "We declare that this invoice shows the actual price of the goods/services described and that all particulars are true and correct."}
+          {/* 4. Words + Payment History (Left) & Totals Summary (Right) */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-8 mt-8 pt-6 border-t border-slate-200 items-start">
+            <div className="sm:col-span-7 space-y-5">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                  Amount in Words
+                </p>
+                <p className="text-xs font-bold text-slate-900 mt-1">
+                  {numberToWords(invoice.total)}
                 </p>
               </div>
-              <div className="col-span-12 sm:col-span-5 p-3 flex flex-col justify-between text-right min-h-[100px]">
-                <div className="font-bold text-slate-900">for {company.company_name || "MY COMPANY"}</div>
-                <div className="pt-8">
-                  <div className="inline-block border-t border-slate-900 pt-1 px-3 font-semibold text-slate-800">
-                    Authorised Signatory
-                  </div>
+
+              {invPayments.length > 0 && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50/90 p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600 mb-2">
+                    Payment History
+                  </p>
+                  <table className="w-full text-[11px]">
+                    <thead>
+                      <tr className="text-slate-500 border-b border-slate-200">
+                        <th className="pb-1.5 pr-3 text-left font-semibold whitespace-nowrap">Date</th>
+                        <th className="pb-1.5 px-3 text-left font-semibold whitespace-nowrap">Method</th>
+                        <th className="pb-1.5 px-3 text-left font-semibold">Reference</th>
+                        <th className="pb-1.5 pl-3 text-right font-semibold whitespace-nowrap">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200/70">
+                      {invPayments.map((p) => (
+                        <tr key={p.id}>
+                          <td className="py-1.5 pr-3 font-mono text-slate-700 whitespace-nowrap">{p.date}</td>
+                          <td className="py-1.5 px-3 uppercase text-slate-700 whitespace-nowrap">{p.payment_method?.replace("_", " ")}</td>
+                          <td className="py-1.5 px-3 text-slate-600">{p.reference || "—"}</td>
+                          <td className="py-1.5 pl-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                            {formatCurrency(p.amount, symbol)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
+              )}
+            </div>
+
+            <div className="sm:col-span-5 bg-slate-50/95 border border-slate-200 rounded-lg p-4 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-600">Subtotal</span>
+                <span className="font-mono font-semibold text-slate-900">{formatCurrency(invoice.subtotal, symbol)}</span>
+              </div>
+              {Number(invoice.discount) > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <span>Discount</span>
+                  <span className="font-mono font-semibold">-{formatCurrency(invoice.discount, symbol)}</span>
+                </div>
+              )}
+              {invoice.tax_rate ? (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">CGST ({invoice.tax_rate / 2}%)</span>
+                    <span className="font-mono font-medium text-slate-800">{formatCurrency((Number(invoice.tax) || 0) / 2, symbol)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">SGST ({invoice.tax_rate / 2}%)</span>
+                    <span className="font-mono font-medium text-slate-800">{formatCurrency((Number(invoice.tax) || 0) / 2, symbol)}</span>
+                  </div>
+                </>
+              ) : Number(invoice.tax) > 0 ? (
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Tax</span>
+                  <span className="font-mono font-medium text-slate-800">{formatCurrency(invoice.tax, symbol)}</span>
+                </div>
+              ) : null}
+
+              <div className="flex justify-between items-center pt-2.5 mt-2 border-t-2 border-slate-900 text-sm font-black text-slate-900">
+                <span>Total</span>
+                <span className="font-mono">{formatCurrency(invoice.total, symbol)}</span>
+              </div>
+
+              <div className="flex justify-between pt-2 text-emerald-700 font-semibold">
+                <span>Paid Amount</span>
+                <span className="font-mono font-bold">{formatCurrency(f.paid, symbol)}</span>
+              </div>
+              <div className={`flex justify-between font-semibold ${f.pending > 0 ? "text-rose-700" : "text-slate-600"}`}>
+                <span>Balance Due</span>
+                <span className="font-mono font-bold">{formatCurrency(f.pending, symbol)}</span>
               </div>
             </div>
           </div>
 
-          {/* Computer Generated Note */}
-          <div className="text-center text-[10px] text-slate-500 pt-2">
-            This is a Computer Generated Invoice
+          {/* 5. Bank / UPI Details + Terms + Signature */}
+          <div className="mt-8 pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-6 text-[11px] items-end">
+            <div className="sm:col-span-7 space-y-4">
+              {(company.bank_name || company.account_number || company.upi_id) && (
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-1">
+                    Bank / UPI Details
+                  </p>
+                  <div className="space-y-0.5 text-slate-700">
+                    {company.bank_name && <p><span className="text-slate-500">Bank:</span> <span className="font-semibold">{company.bank_name}</span></p>}
+                    {company.account_number && <p><span className="text-slate-500">A/c No.:</span> <span className="font-mono font-semibold">{company.account_number}</span></p>}
+                    {company.ifsc_code && <p><span className="text-slate-500">IFSC:</span> <span className="font-mono font-semibold">{company.ifsc_code}</span></p>}
+                    {company.upi_id && <p><span className="text-slate-500">UPI ID:</span> <span className="font-mono font-semibold">{company.upi_id}</span></p>}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-1">
+                  Terms & Conditions
+                </p>
+                <p className="text-slate-600 whitespace-pre-line leading-relaxed">
+                  {invoice.notes || invoice.description || "Thank you for your business. Please keep this invoice for your records."}
+                </p>
+              </div>
+            </div>
+
+            <div className="sm:col-span-5 text-left sm:text-right space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                for {company.company_name || "MY COMPANY"}
+              </p>
+              <div className="h-12 flex items-end justify-start sm:justify-end">
+                <span className="font-serif italic text-lg text-slate-800 border-b border-slate-900 pb-0.5 px-4">
+                  {company.company_name || "Signature"}
+                </span>
+              </div>
+              <p className="text-[11px] font-semibold text-slate-700 pt-0.5">
+                Authorised Signatory
+              </p>
+            </div>
+          </div>
+
+          {/* Footer Note */}
+          <div className="mt-6 pt-3 border-t border-slate-100 text-center text-[10px] text-slate-400 tracking-wide">
+            This is a computer-generated invoice.
           </div>
         </div>
       </div>
