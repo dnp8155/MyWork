@@ -2,10 +2,10 @@ import React, { useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAppData } from "@/hooks/useAppData";
 import { computeInvoiceFinancials, formatCurrency } from "@/lib/finance";
-import { Printer, ArrowLeft, Share2 } from "lucide-react";
+import { Printer, ArrowLeft, Share2, Download } from "lucide-react";
 import Watermark from "@/components/Watermark";
 import { Image } from "@/components/ui/image";
-import { shareOrDownloadPdf } from "@/lib/pdfUtils";
+import { shareOrDownloadPdf, downloadPdfOnly } from "@/lib/pdfUtils";
 
 const numberToWords = (n) => {
   n = Math.round(Number(n) || 0);
@@ -53,6 +53,15 @@ export default function InvoiceView() {
     }
   };
 
+  const handleDownloadPdf = () => {
+    if (invoiceCardRef.current) {
+      downloadPdfOnly(
+        invoiceCardRef.current,
+        `Invoice_${invoice.invoice_number || "Draft"}.pdf`
+      );
+    }
+  };
+
   return (
     <div className="max-w-[215mm] mx-auto pb-12 print:p-0 print:m-0 print:max-w-none">
       {/* Top Action Bar */}
@@ -63,7 +72,13 @@ export default function InvoiceView() {
         >
           <ArrowLeft className="w-4 h-4" /> Back to Invoices
         </button>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 shadow-sm transition-colors"
+          >
+            <Download className="w-4 h-4" /> Download Invoice
+          </button>
           <button
             onClick={handleSharePdf}
             className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-xl hover:bg-emerald-700 shadow-sm transition-colors"
