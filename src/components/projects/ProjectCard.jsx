@@ -24,6 +24,36 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
     ? (months > 0 ? (paidMonths / months) * 100 : 0)
     : (f.value > 0 ? (f.received / f.value) * 100 : 0);
 
+  const isOnHold = p.status === "on_hold";
+  const isFullPaid = f.value > 0 && f.received >= f.value;
+  const isPartialPaid = f.received > 0 && f.received < f.value;
+  const displayStatus =
+    isOnHold || p.status === "cancelled" || p.status === "archived"
+      ? p.status
+      : isFullPaid
+      ? "completed"
+      : isPartialPaid
+      ? "ongoing"
+      : p.status;
+
+  const cardTheme =
+    displayStatus === "on_hold"
+      ? "bg-rose-50/70 border-rose-200 hover:border-rose-300"
+      : displayStatus === "completed"
+      ? "bg-emerald-50/70 border-emerald-200 hover:border-emerald-300"
+      : displayStatus === "ongoing"
+      ? "bg-amber-50/70 border-amber-200 hover:border-amber-300"
+      : "bg-white border-slate-200 hover:border-indigo-200";
+
+  const barColor =
+    displayStatus === "on_hold"
+      ? "bg-rose-500"
+      : displayStatus === "completed"
+      ? "bg-emerald-500"
+      : displayStatus === "ongoing"
+      ? "bg-amber-500"
+      : "bg-indigo-600";
+
   const items = [
     { label: "View Project", icon: Eye, go: `/projects/${p.id}` },
     { label: "Add Payment", icon: IndianRupee, go: `/projects/${p.id}` },
@@ -41,7 +71,7 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
       )}
       <div
         onClick={() => navigate(`/projects/${p.id}`)}
-        className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-4 flex flex-col hover:shadow-md hover:border-indigo-200 transition cursor-pointer"
+        className={`rounded-xl border shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-4 flex flex-col hover:shadow-md transition cursor-pointer ${cardTheme}`}
       >
         <div className="flex items-start justify-between gap-2 mb-3">
           <div className="w-11 h-11 rounded-lg bg-slate-100 border border-slate-100 overflow-hidden flex items-center justify-center flex-shrink-0">
@@ -52,7 +82,7 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
             )}
           </div>
           <div className="flex items-center gap-1.5 relative">
-            <StatusBadge status={p.status} />
+            <StatusBadge status={displayStatus} />
             <button
               onClick={(e) => { e.stopPropagation(); setMenuOpen((o) => !o); }}
               className="w-6 h-6 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600 flex items-center justify-center flex-shrink-0"
@@ -123,7 +153,7 @@ export default function ProjectCard({ project: p, payments, expenses, onArchive,
           </span>
         </div>
         <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
-          <div className="h-full bg-indigo-600 rounded-full transition-all" style={{ width: `${Math.min(progress, 100)}%` }} />
+          <div className={`h-full ${barColor} rounded-full transition-all`} style={{ width: `${Math.min(progress, 100)}%` }} />
         </div>
 
         <div className="mt-auto flex items-center gap-1.5 text-[11px] text-slate-500">
