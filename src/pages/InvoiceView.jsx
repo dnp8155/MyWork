@@ -91,7 +91,7 @@ export default function InvoiceView() {
         <div className="relative z-10 flex flex-col flex-1">
           {/* Top Document Title */}
           <div className="text-center pb-2">
-            <h1 className="text-base font-bold tracking-[0.18em] uppercase text-slate-900">TAX INVOICE</h1>
+            <h1 className="text-base font-bold tracking-[0.18em] uppercase text-slate-900">INVOICE</h1>
           </div>
 
           {/* Outer Tally Grid Border */}
