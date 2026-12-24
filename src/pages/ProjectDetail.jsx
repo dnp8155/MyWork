@@ -50,6 +50,7 @@ export default function ProjectDetail() {
   const [editingCred, setEditingCred] = useState(null);
   const [credRevealed, setCredRevealed] = useState({});
   const [editingPayment, setEditingPayment] = useState(null);
+  const [editingExpense, setEditingExpense] = useState(null);
   const [domainModal, setDomainModal] = useState(false);
   const [hostingModal, setHostingModal] = useState(false);
   const { toast } = useToast();
@@ -85,6 +86,15 @@ export default function ProjectDetail() {
     await base44.entities.AuditLog.create({ action: "payment_deleted", entity: "Project", entity_id: id, description: `Deleted payment of ${formatCurrency(p.amount)} from ${project.name}` });
     refresh();
     toast({ title: "Payment deleted" });
+  };
+  const deleteExpense = async (e) => {
+    const isOk = await confirm({ title: "Delete Expense", message: `Delete expense ${e.expense_number || ""} of ${formatCurrency(e.amount)} (${e.category})?`, confirmText: "Delete", variant: "danger" });
+    if (!isOk) return;
+    await base44.entities.Expense.delete(e.id);
+    await base44.entities.Transaction.deleteMany({ source_entity: "expense", source_id: e.id });
+    await base44.entities.AuditLog.create({ action: "expense_deleted", entity: "Project", entity_id: id, description: `Deleted expense of ${formatCurrency(e.amount)} (${e.category}) from ${project.name}` });
+    refresh();
+    toast({ title: "Expense deleted" });
   };
   const deleteDomain = async (d) => {
     const isOk = await confirm({ title: "Delete Domain", message: `Delete domain "${d.domain_name}"?`, confirmText: "Delete", variant: "danger" });
@@ -230,7 +240,7 @@ export default function ProjectDetail() {
               <button onClick={() => { setEditingPayment(null); setPayModal(true); }} className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
                 <Plus className="w-4 h-4" /> Record Payment
               </button>
-              <button onClick={() => setExpenseModal(true)} className="inline-flex items-center gap-1 px-3 py-1.5 text-sm border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50">
+              <button onClick={() => { setEditingExpense(null); setExpenseModal(true); }} className="inline-flex items-center gap-1 px-3 py-1.5 text-sm border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50">
                 <Plus className="w-4 h-4" /> Add Expense
               </button>
             </div>
@@ -287,6 +297,7 @@ export default function ProjectDetail() {
                   <th className="text-left px-3 py-2 font-medium text-slate-600">Description</th>
                   <th className="text-left px-3 py-2 font-medium text-slate-600">Source</th>
                   <th className="text-right px-3 py-2 font-medium text-slate-600">Amount</th>
+                  <th className="text-right px-3 py-2 font-medium text-slate-600">Actions</th>
                 </tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {projectExpenses.map((e) => (
@@ -296,6 +307,12 @@ export default function ProjectDetail() {
                       <td className="px-3 py-2 text-slate-600">{e.description || "—"}</td>
                       <td className="px-3 py-2"><span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">{e.source}</span></td>
                       <td className="px-3 py-2 text-right text-rose-600 font-medium">{formatCurrency(e.amount)}</td>
+                      <td className="px-3 py-2 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button onClick={() => { setEditingExpense(e); setExpenseModal(true); }} className="p-1.5 text-slate-400 hover:text-indigo-600 rounded" title="Edit"><Pencil className="w-4 h-4" /></button>
+                          <button onClick={() => deleteExpense(e)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -534,7 +551,14 @@ export default function ProjectDetail() {
           onSaved={() => { setCredModal(false); setEditingCred(null); refresh(); toast({ title: editingCred ? "Credential updated" : "Credential added" }); }}
         />
       )}
-      {expenseModal && <ExpenseModal project={project} onClose={() => setExpenseModal(false)} onSaved={() => { setExpenseModal(false); refresh(); toast({ title: "Expense added" }); }} />}
+      {expenseModal && (
+        <ExpenseModal
+          project={project}
+          expense={editingExpense}
+          onClose={() => { setExpenseModal(false); setEditingExpense(null); }}
+          onSaved={() => { setExpenseModal(false); setEditingExpense(null); refresh(); toast({ title: editingExpense ? "Expense updated" : "Expense added" }); }}
+        />
+      )}
       {domainModal && <DomainForm project={project} expenses={expenses || []} onClose={() => setDomainModal(false)} onSaved={() => { setDomainModal(false); refresh(); }} />}
       {hostingModal && <HostingForm project={project} expenses={expenses || []} onClose={() => setHostingModal(false)} onSaved={() => { setHostingModal(false); refresh(); }} />}
     </div>
@@ -630,18 +654,49 @@ function PaymentModal({ project, payment, onClose, onSaved }) {
   );
 }
 
-function ExpenseModal({ project, onClose, onSaved }) {
-  const [form, setForm] = useState({ date: new Date().toISOString().slice(0, 10), amount: "", category: "development", description: "", vendor: "", payment_method: "bank_transfer" });
+function ExpenseModal({ project, expense, onClose, onSaved }) {
+  const editing = !!expense;
+  const [form, setForm] = useState(() => editing ? {
+    date: expense.date || new Date().toISOString().slice(0, 10),
+    amount: expense.amount ?? "",
+    category: expense.category || "development",
+    description: expense.description || "",
+    vendor: expense.vendor || "",
+    payment_method: expense.payment_method || "bank_transfer",
+  } : { date: new Date().toISOString().slice(0, 10), amount: "", category: "development", description: "", vendor: "", payment_method: "bank_transfer" });
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
+      if (editing) {
+        await base44.entities.Expense.update(expense.id, {
+          date: form.date,
+          amount: Number(form.amount),
+          category: form.category,
+          description: form.description,
+          vendor: form.vendor,
+          payment_method: form.payment_method,
+        });
+        const txns = await base44.entities.Transaction.filter({ source_entity: "expense", source_id: expense.id });
+        for (const t of txns) {
+          await base44.entities.Transaction.update(t.id, {
+            date: form.date,
+            amount: Number(form.amount),
+            category: form.category,
+            payment_method: form.payment_method,
+            description: form.description,
+          });
+        }
+        await base44.entities.AuditLog.create({ action: "expense_updated", entity: "Project", entity_id: project.id, description: `Updated expense of ${formatCurrency(form.amount)} (${form.category}) in ${project.name}` });
+        onSaved();
+        return;
+      }
       const year = new Date().getFullYear();
       const existing = await base44.entities.Expense.list();
       const expense_number = `EXP-${year}-${String(existing.length + 1).padStart(4, "0")}`;
-      const expense = await base44.entities.Expense.create({
+      const created = await base44.entities.Expense.create({
         ...form, amount: Number(form.amount), expense_number,
         project_id: project.id, project_name: project.name,
         client_id: project.client_id, client_name: project.client_name, source: "manual",
@@ -650,14 +705,14 @@ function ExpenseModal({ project, onClose, onSaved }) {
         transaction_number: `TXN-${Date.now()}`, date: form.date, type: "expense", category: form.category,
         amount: Number(form.amount), project_id: project.id, project_name: project.name,
         client_id: project.client_id, client_name: project.client_name, payment_method: form.payment_method,
-        description: form.description, source_entity: "expense", source_id: expense.id,
+        description: form.description, source_entity: "expense", source_id: created.id,
       });
       await base44.entities.AuditLog.create({ action: "expense_added", entity: "Project", entity_id: project.id, description: `Added expense of ${formatCurrency(form.amount)} (${form.category}) to ${project.name}` });
       onSaved();
     } catch (err) { alert(err.message); } finally { setSaving(false); }
   };
   return (
-    <Modal open onClose={onClose} title="Add Expense">
+    <Modal open onClose={onClose} title={editing ? "Edit Expense" : "Add Expense"}>
       <form onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <Input label="Date" type="date" required value={form.date} onChange={(e) => set("date", e.target.value)} />
@@ -669,10 +724,14 @@ function ExpenseModal({ project, onClose, onSaved }) {
           </Select>
           <Input label="Vendor" value={form.vendor} onChange={(e) => set("vendor", e.target.value)} />
         </div>
+        <Select label="Payment Method" value={form.payment_method} onChange={(e) => set("payment_method", e.target.value)}>
+          <option value="cash">Cash</option><option value="bank_transfer">Bank Transfer</option>
+          <option value="upi">UPI</option><option value="card">Card</option><option value="other">Other</option>
+        </Select>
         <Textarea label="Description" value={form.description} onChange={(e) => set("description", e.target.value)} />
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-          <button type="submit" disabled={saving} className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg disabled:opacity-50">{saving ? "Saving…" : "Add"}</button>
+          <button type="submit" disabled={saving} className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg disabled:opacity-50">{saving ? "Saving…" : editing ? "Save Changes" : "Add"}</button>
         </div>
       </form>
     </Modal>
